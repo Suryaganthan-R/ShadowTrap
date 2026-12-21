@@ -505,6 +505,12 @@
             }
         });
 
+        function escapeHtml(value) {
+            return String(value ?? "").replace(/[&<>"']/g, c => ({
+                "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+            })[c]);
+        }
+
         // Websocket Logic
         let ws;
         function connect() {
@@ -558,7 +564,7 @@
                 fillOpacity: 0.4
             }).addTo(map);
 
-            marker.bindPopup(`<b>${location.city}, ${location.code}</b><br>${location.country}`);
+            marker.bindPopup(`<b>${escapeHtml(location.city)}, ${escapeHtml(location.code)}</b><br>${escapeHtml(location.country)}`);
 
             activeMarkers.push(marker);
             if (activeMarkers.length > 50) {
@@ -599,11 +605,11 @@
 
             row.innerHTML = `
                 <td><span style="opacity:0.5">${time}</span></td>
-                <td><div style="font-weight:bold">${data.ip}</div><div style="font-size:9px; opacity:0.7">${location}</div></td>
-                <td><span class="mini-badge">${data.user}</span></td>
-                <td><span style="color: var(--accent)">${data.mitre_tactic}</span></td>
-                <td style="max-width: 300px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;"><code>${data.command}</code></td>
-                <td><span class="${severityClass}">${data.risk_score}</span></td>
+                <td><div style="font-weight:bold">${escapeHtml(data.ip)}</div><div style="font-size:9px; opacity:0.7">${escapeHtml(location)}</div></td>
+                <td><span class="mini-badge">${escapeHtml(data.user)}</span></td>
+                <td><span style="color: var(--accent)">${escapeHtml(data.mitre_tactic)}</span></td>
+                <td style="max-width: 300px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;"><code>${escapeHtml(data.command)}</code></td>
+                <td><span class="${severityClass}">${escapeHtml(data.risk_score)}</span></td>
             `;
 
             feed.prepend(row);
@@ -634,7 +640,7 @@
             div.style.fontFamily = 'Orbitron';
             div.style.boxShadow = '0 0 20px rgba(255,0,0,0.5)';
             div.style.zIndex = '9999';
-            div.innerHTML = `<i class="fas fa-triangle-exclamation"></i> ALERT: ${text}`;
+            div.innerHTML = `<i class="fas fa-triangle-exclamation"></i> ALERT: ${escapeHtml(text)}`;
             document.body.appendChild(div);
             setTimeout(() => div.remove(), 5000);
         }
@@ -699,8 +705,8 @@
                 if (commands && commands.length > 0) {
                     topCommandsList.innerHTML = commands.slice(0, 5).map(c => `
                         <div style="display: flex; justify-content: space-between; margin-bottom: 8px; border-bottom: 1px solid rgba(0,242,255,0.1); padding-bottom: 4px;">
-                            <code style="color: var(--accent); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 150px;">${c.command}</code>
-                            <span style="opacity: 0.7;">${c.count}</span>
+                            <code style="color: var(--accent); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 150px;">${escapeHtml(c.command)}</code>
+                            <span style="opacity: 0.7;">${escapeHtml(c.count)}</span>
                         </div>
                     `).join('');
                 } else {

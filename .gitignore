@@ -7,3 +7,5 @@ shadowtrap.db
 .idea/
 .vscode/
 logs/
+database/ssh_host_key
+deception/host_key*
