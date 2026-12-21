@@ -1,20 +1,43 @@
 services:
   shadowtrap:
     build: .
-    restart: always
+    image: shadowtrap:2.0.0
+    restart: unless-stopped
     env_file: .env
-    volumes:
-      - ./database:/app/database
-      - ./logs:/app/logs
     ports:
+      # Sensors: public
       - "22:2222"
-
-  nginx:
-    image: nginx:latest
-    restart: always
+      - "23:2323"
+      - "80:8080"
+      - "21:2121"
+      - "6379:6379"
+      # Console: this host only. Reach it over an SSH tunnel, or enable the HTTPS profile.
+      - "127.0.0.1:8000:8000"
     volumes:
-      - ./nginx.conf:/etc/nginx/nginx.conf:ro
+      - shadowtrap-data:/data
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 768m
+    pids_limit: 256
+    logging:
+      driver: json-file
+      options: { max-size: "10m", max-file: "5" }
+
+  # HTTPS for the console: set CONSOLE_DOMAIN, COOKIE_SECURE=true and TRUST_PROXY=true in .env, then
+  #   docker compose --profile https up -d
+  caddy:
+    image: caddy:2
+    profiles: [https]
+    restart: unless-stopped
+    command: caddy reverse-proxy --from ${CONSOLE_DOMAIN:-localhost} --to shadowtrap:8000
     ports:
-      - "80:80"
-    depends_on:
-      - shadowtrap
+      - "443:443"
+    volumes:
+      - caddy-data:/data
+
+volumes:
+  shadowtrap-data:
+  caddy-data:
