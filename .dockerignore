@@ -1,0 +1,11 @@
+.git
+.env
+venv/
+__pycache__/
+*.pyc
+logs/
+database/ssh_host_key
+database/shadowtrap.db
+database/geoip_cache.json
+database/malware/
+deception/host_key*

@@ -1,7 +1,7 @@
-from fastapi import APIRouter, Depends, HTTPException, Request, Response
+from fastapi import APIRouter, Depends, HTTPException, Response
 from sqlalchemy.orm import Session
 from database.session import get_db
-import os
+from dashboard.auth import COOKIE_NAME, SESSION_TTL, check_password, create_session, verify_auth
 from intelligence.analytics import (
     get_total_attacks,
     get_risk_distribution,
@@ -14,22 +14,19 @@ from intelligence.analytics import (
 
 router = APIRouter()
 
-def verify_auth(request: Request):
-    # Simple hardcoded session check for dashboard security
-    if request.cookies.get("shadow_session") == "AUTHORIZED_USER":
-        return True
-    raise HTTPException(status_code=401, detail="Unauthorized")
-
 @router.post("/login")
 async def login(data: dict, response: Response):
-    password = data.get("password")
-    env_pass = os.getenv("DASHBOARD_PASSWORD", "admin123")
-    
-    if password == env_pass:
-        response.set_cookie(key="shadow_session", value="AUTHORIZED_USER", httponly=True)
-        return {"status": "success"}
-    
-    raise HTTPException(status_code=401, detail="Invalid password")
+    if not check_password(data.get("password")):
+        raise HTTPException(status_code=401, detail="Invalid password")
+
+    response.set_cookie(
+        key=COOKIE_NAME,
+        value=create_session(),
+        max_age=SESSION_TTL,
+        httponly=True,
+        samesite="strict",
+    )
+    return {"status": "success"}
 
 
 @router.get("/stats", dependencies=[Depends(verify_auth)])

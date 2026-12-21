@@ -71,6 +71,12 @@
 </table>
 
 <script>
+function escapeHtml(value) {
+    return String(value ?? "").replace(/[&<>"']/g, c => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+    })[c]);
+}
+
 function riskClass(risk) {
     if (risk >= 80) return "high";
     if (risk >= 40) return "medium";
@@ -79,6 +85,10 @@ function riskClass(risk) {
 
 async function loadSessions() {
     const res = await fetch("/api/sessions");
+    if (res.status === 401) {
+        window.location.href = "/soc-ui/";
+        return;
+    }
     const data = await res.json();
 
     const tbody = document.getElementById("table-body");
@@ -94,11 +104,11 @@ async function loadSessions() {
         if (s.risk >= 80) highRiskDetected = true;
 
         const row = `<tr>
-            <td>${s.ip}</td>
-            <td>${s.username}</td>
-            <td>${s.command}</td>
-            <td class="${cls}">${s.risk}</td>
-            <td>${s.time}</td>
+            <td>${escapeHtml(s.ip)}</td>
+            <td>${escapeHtml(s.username)}</td>
+            <td>${escapeHtml(s.command)}</td>
+            <td class="${cls}">${escapeHtml(s.risk)}</td>
+            <td>${escapeHtml(s.time)}</td>
         </tr>`;
         tbody.innerHTML += row;
     });

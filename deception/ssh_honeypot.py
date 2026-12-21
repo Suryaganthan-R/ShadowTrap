@@ -390,13 +390,24 @@ class HoneyPotSSHServer(asyncssh.SSHServer):
             allow_scp=False
         )
 
+# Each deployment gets its own host key, kept in the persisted database volume
+HOST_KEY_PATH = "database/ssh_host_key"
+
+def ensure_host_key(path=HOST_KEY_PATH):
+    if not os.path.exists(path):
+        key = asyncssh.generate_private_key("ssh-rsa", key_size=3072)
+        fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+        with os.fdopen(fd, "wb") as f:
+            f.write(key.export_private_key())
+    return path
+
 # Start SSH honeypot server
 async def start_ssh_honeypot():
     await asyncssh.create_server(
         lambda: HoneyPotSSHServer(process_factory=handle_client),
         "",
         2222,
-        server_host_keys=["deception/host_key"],
+        server_host_keys=[ensure_host_key()],
     )
 
     # Keep running forever

@@ -17,7 +17,8 @@ from dashboard.soc_view import router as soc_view_router
 from dashboard.live_route import router as live_router
 
 
-app = FastAPI(title="ShadowTrap", version="0.3")
+# No public API docs: they would list the dashboard endpoints to attackers
+app = FastAPI(title="ShadowTrap", version="0.3", docs_url=None, redoc_url=None, openapi_url=None)
 
 
 @app.on_event("startup")
